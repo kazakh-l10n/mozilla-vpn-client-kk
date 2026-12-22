@@ -1,23 +1,19 @@
-"""Download Mozilla VPN Client Kazakh resources and their matching English source files."""
+"""Download Mozilla VPN Client Kazakh XLIFF resources from Pontoon."""
 
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-import io
 import json
 from pathlib import Path, PurePosixPath
 import sys
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from zipfile import BadZipFile, ZipFile
 
 ROOT = Path(__file__).resolve().parent
 PONTOON = "https://pontoon.mozilla.org"
 LOCALE = "kk"
 PROJECT = "mozilla-vpn-client"
-SOURCE = "https://codeload.github.com/mozilla-l10n/mozilla-vpn-client-l10n/zip/refs/heads/main"
-SOURCE_PREFIX = "en"
 
 
 def resource_path(value):
@@ -74,50 +70,26 @@ def download_translation(path, *, sync):
         return save(ROOT / "translation" / path, response.read(), sync=sync)
 
 
-def download_source(paths, *, sync):
-    results = {}
-    if not paths:
-        return results
-    with urlopen(SOURCE, timeout=90) as response:
-        archive = response.read()
-    with ZipFile(io.BytesIO(archive)) as source_zip:
-        members = {}
-        for name in source_zip.namelist():
-            if name.endswith("/"):
-                continue
-            parts = name.split("/", 2)
-            if len(parts) == 3 and parts[1] == SOURCE_PREFIX:
-                members[parts[2]] = name
-        for path in paths:
-            member = members.get(str(path))
-            if member is None:
-                print(f"No English source at this path: {path}", file=sys.stderr)
-                results[path] = "failed"
-            else:
-                results[path] = save(ROOT / "source" / path, source_zip.read(member), sync=sync)
-    return results
-
-
-def report(tree, paths, results, args):
+def report(paths, results, args):
     counts = Counter(results.values())
     if not args.sync:
-        print(f"{tree}/: {len(results) - counts['failed']} downloaded, "
+        print(f"translation/: {len(results) - counts['failed']} downloaded, "
               f"{len(paths) - len(results)} already on disk.", flush=True)
         return
 
     for path, status in results.items():
         if status in ("added", "modified"):
-            print(f"{status}  {tree}/{path}")
+            print(f"{status}  translation/{path}")
     if not args.resources:
-        root = ROOT / tree
+        root = ROOT / "translation"
         if root.is_dir():
             local = {PurePosixPath(file.relative_to(root)) for file in root.rglob("*")
                      if file.suffix == ".xliff" and file.is_file()}
             for path in sorted(local.difference(paths)):
-                print(f"obsolete (kept)  {tree}/{path}")
+                print(f"obsolete (kept)  translation/{path}")
                 counts["obsolete"] += 1
     statuses = ("added", "modified", "unchanged", "obsolete", "failed")
-    print(f"{tree}/: " + ", ".join(f"{counts[key]} {key}" for key in statuses), flush=True)
+    print("translation/: " + ", ".join(f"{counts[key]} {key}" for key in statuses), flush=True)
 
 
 def main():
@@ -125,7 +97,7 @@ def main():
     parser.add_argument("resources", nargs="*", metavar="RESOURCE",
                         help="Pontoon paths. Defaults to every Mozilla VPN Client Kazakh resource.")
     parser.add_argument("--list", action="store_true", help="List resources and pending/missing counts.")
-    parser.add_argument("--no-source", action="store_true", help="Download Kazakh files only.")
+    parser.add_argument("--no-source", action="store_true", help=argparse.SUPPRESS)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--refresh", action="store_true", help="Replace existing local copies.")
     mode.add_argument("--sync", action="store_true",
@@ -159,19 +131,13 @@ def main():
             except (OSError, ValueError) as error:
                 translations[path] = "failed"
                 print(f"Kazakh download failed for {path}: {error}", file=sys.stderr)
-    report("translation", paths, translations, args)
-
-    sources = {}
-    if not args.no_source:
-        source_paths = [path for path in paths if update or not (ROOT / "source" / path).is_file()]
-        sources = download_source(source_paths, sync=args.sync)
-        report("source", paths, sources, args)
-    return int("failed" in translations.values() or "failed" in sources.values())
+    report(paths, translations, args)
+    return int("failed" in translations.values())
 
 
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except (OSError, ValueError, BadZipFile) as error:
+    except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         raise SystemExit(1) from None

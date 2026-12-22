@@ -1,26 +1,26 @@
 # Mozilla VPN Client Kazakh translation review
 
-`translation/` holds the Kazakh XLIFF 1.2 resource files exported by Pontoon for Mozilla VPN Client (`kk/mozilla-vpn-client`). `source/` holds matching English files from Mozilla’s `mozilla-vpn-client-l10n` main branch (`en/`). Each directory preserves the Pontoon resource paths.
+`translation/` holds the Kazakh XLIFF 1.2 resource files exported by Pontoon for Mozilla VPN Client (`kk/mozilla-vpn-client`). Each file includes the English source text and translator notes, along with the Kazakh targets, and keeps its Pontoon resource path.
 
 ## Sync from Pontoon
 
 Run from this directory with Python 3.10 or later (for example `%USERPROFILE%\venv-po\Scripts\python.exe`). Downloads are public. Install the upload dependency with `python -m pip install -r requirements.txt`.
 
 ```powershell
-git status --short -- source translation
+git status --short -- translation/
 python download.py --sync
-git diff --stat -- source translation
+git diff --stat -- translation/
 ```
 
-Preserve local work before syncing because changed downloads replace local copies. `--sync` fetches every resource listed for Kazakh Mozilla VPN Client and its matching English source. It leaves byte-identical files untouched and reports obsolete files without deleting them. Check for failed downloads before committing the sync as the baseline for the next review.
+Preserve local work before syncing because changed downloads replace local copies. `--sync` fetches every resource listed for Kazakh Mozilla VPN Client. It leaves byte-identical files untouched and reports obsolete files without deleting them. Check for failed downloads before committing the sync as the baseline for the next review.
 
-Pass a resource path to sync just that file, or use `--no-source` to refresh only the Kazakh tree. Running `python download.py` without a mode fills in missing files.
+Pass a resource path to sync just that file. Running `python download.py` without a mode fills in missing files.
 
 ## Review new and changed messages
 
-1. Compare corresponding paths and `<trans-unit>` IDs in `source/` and `translation/`. Check the whole scope under review, since an English entry can be missing or untranslated in a file that did not change in the latest sync.
-2. Translate each untranslated or missing `<trans-unit>` into Kazakh and place it inside `<target>...</target>` in English source order. Review entries whose English wording changed, and use Git history to check any reviewed wording that the sync replaced.
-3. Follow the Kazakh style guide, glossary, and batch workflow in [AGENTS.md](AGENTS.md). Check the edited files for valid XML/XLIFF syntax, matching IDs, no duplicates, and preserved placeholders and markup. Run `git diff --check -- translation/`.
+1. Read the English `<source>` and `<note>` elements in each Kazakh XLIFF. Check the whole scope under review, including files untouched by the latest sync. If you suspect a message has yet to reach Pontoon, check the upstream English reference linked below.
+2. Fill in missing and empty Kazakh `<target>` elements while preserving the order of the existing units. Review entries whose English wording changed, and use Git history to check any reviewed wording that the sync replaced.
+3. Follow the Kazakh style guide, glossary, and batch workflow in [AGENTS.md](AGENTS.md). Check the edited files for valid XML/XLIFF syntax, preserved IDs and order, no duplicates, and preserved placeholders and markup. Run `git diff --check -- translation/`.
 4. Commit the reviewed Kazakh changes separately from the sync. Use that review commit or the affected resource paths when uploading.
 
 `python download.py --list` shows counts of unreviewed suggestions and remaining untranslated strings in Pontoon. Use the Unreviewed filter to review them in the editor. [Pontoon’s Kazakh Mozilla VPN Client editor](https://pontoon.mozilla.org/kk/mozilla-vpn-client/)
